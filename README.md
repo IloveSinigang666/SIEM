@@ -15,7 +15,7 @@ glassmorphic web console.
 | 0 | Server skeleton, config, migrations, JWT + RBAC + API keys + audit log | done |
 | 1 | Ingestion API, normalization, partitioned events, agents registry, sample generator | done |
 | 2 | Detection engine (stream + threshold + Sigma), alert dedup + risk scoring, WebSocket push, evidence | done |
-| 3 | React frontend: login, dashboard, event explorer, alert triage, rules, admin | done |
+| 3 | React frontend: dashboard, event explorer, alert triage, rules, admin (open console mode) | done |
 | 4 | Incidents + investigation timelines + escalation workflow | done |
 | 5 | ATT&CK coverage matrix, bundled Sigma pack, single-binary deployment, muted slate & teal theme | done |
 
@@ -27,10 +27,10 @@ The Go binary embeds the built React console (`web/embed.go` → `web/dist`):
 cd web; npm install; npm run build; cd ..
 go build -o bin/aegis-server.exe ./cmd/server
 .\bin\aegis-server.exe -config config.yaml
-# Everything — UI + API + WebSocket — on http://localhost:8080
+# Everything — UI + API + WebSocket — on http://localhost:8090
 ```
 
-For frontend development, `npm run dev` (Vite, port 5173) proxies `/api` to :8080.
+For frontend development, `npm run dev` (Vite, port 5173) proxies `/api` to :8090.
 
 ## Layout
 
@@ -58,31 +58,33 @@ docker compose -f deploy/docker-compose.yml up -d
 
 # 2. Server (reads config.yaml; creates admin + schema on first run)
 go run ./cmd/server
-#    -> listens on :8080, bootstrap admin from config.yaml
+#    -> listens on :8090
 
-# 3. In another shell: log in and mint an API key
-$login = Invoke-RestMethod http://localhost:8080/api/v1/auth/login -Method Post `
-  -ContentType application/json -Body '{"email":"admin@aegis.local","password":"ChangeMe!123"}'
-$key = Invoke-RestMethod http://localhost:8080/api/v1/admin/api-keys -Method Post `
-  -Headers @{ Authorization = "Bearer $($login.token)" } `
+# 3. In another shell: mint an API key for agents (open console mode: no login)
+$key = Invoke-RestMethod http://localhost:8090/api/v1/admin/api-keys -Method Post `
   -ContentType application/json -Body '{"name":"agents","scopes":["ingest:write","events:read"]}'
 $key.secret   # shown ONCE
 
 # 4. Generate sample traffic + an attack chain (isolated lab environments only)
 go run ./cmd/generate -key $key.secret -normal 3000
 
-# 5. Open the web console (dev server proxies /api to :8080)
+# 5. Open the web console (dev server proxies /api to :8090)
 cd web
 npm install
 npm run dev
-#    -> http://localhost:5173  (sign in with the bootstrap admin)
+#    -> http://localhost:5173  (the console opens straight to the dashboard)
 
 # 6. Or explore via the API
-Invoke-RestMethod "http://localhost:8080/api/v1/events?host=srv-dc-01&outcome=failure&limit=5" `
-  -Headers @{ Authorization = "Bearer $($login.token)" }
+Invoke-RestMethod "http://localhost:8090/api/v1/events?host=srv-dc-01&outcome=failure&limit=5"
 ```
 
 ## API surface (implemented)
+
+The console ships in **open mode** (`auth.console_open: true`, the default):
+console endpoints accept unauthenticated requests from the local UI and are
+logged as `local-admin`. The table below describes the auth each endpoint
+requires when open mode is disabled (`auth.console_open: false`) — for
+API-only or multi-user deployments. Ingestion **always** requires an API key.
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
@@ -120,6 +122,11 @@ Invoke-RestMethod "http://localhost:8080/api/v1/events?host=srv-dc-01&outcome=fa
   normalized; invalid events are rejected per-item with reasons; the exact raw
   payload is kept for forensics.
 - **Keys**: only a SHA-256 hash of an API key is stored; secrets are shown once.
+- **Open console mode**: `auth.console_open` (default `true`) drops the login
+  screen — console endpoints treat unauthenticated requests as a local admin
+  and audit them as `local-admin`. Agents are unaffected: ingestion always
+  requires an API key with the `ingest:write` scope. Set it to `false` to
+  enforce JWT + RBAC on every console endpoint (API-only deployments).
 - **Audit**: logins (ok/denied), key creation and rule/alert mutations are recorded in `audit_log`.
 - **Detection**: two evaluation models. Stream rules (`match`/`sigma`) run per
   event in memory at ingest; `threshold` rules aggregate over sliding windows

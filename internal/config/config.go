@@ -27,6 +27,7 @@ type Config struct {
 		TokenTTLRaw        string        `yaml:"token_ttl"`
 		BootstrapEmail     string        `yaml:"bootstrap_email"`
 		BootstrapPassword  string        `yaml:"bootstrap_password"`
+		ConsoleOpen        *bool         `yaml:"console_open"`
 	} `yaml:"auth"`
 
 	Ingest struct {
@@ -72,6 +73,13 @@ func Load(path string) (*Config, error) {
 	return cfg, nil
 }
 
+// OpenConsole reports whether the web console runs in open (lab) mode:
+// unauthenticated console requests are treated as a local admin. Agents
+// always authenticate with API keys regardless. Defaults to true.
+func (c *Config) OpenConsole() bool {
+	return c.Auth.ConsoleOpen == nil || *c.Auth.ConsoleOpen
+}
+
 func (c *Config) applyDefaults() {
 	if c.Server.Addr == "" {
 		c.Server.Addr = ":8080"
@@ -109,6 +117,13 @@ func (c *Config) applyEnv() error {
 	}
 	if v := os.Getenv("AEGIS_AUTH_BOOTSTRAP_PASSWORD"); v != "" {
 		c.Auth.BootstrapPassword = v
+	}
+	if v := os.Getenv("AEGIS_AUTH_CONSOLE_OPEN"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return fmt.Errorf("AEGIS_AUTH_CONSOLE_OPEN: %w", err)
+		}
+		c.Auth.ConsoleOpen = &b
 	}
 	if v := os.Getenv("AEGIS_INGEST_MAX_BATCH"); v != "" {
 		n, err := strconv.Atoi(v)

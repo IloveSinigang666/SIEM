@@ -210,6 +210,13 @@ func (sw *statusWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 
 // ---- auth middleware ----
 
+// openPrincipal is the synthetic identity granted to unauthenticated console
+// requests when the server runs in open (lab) mode (auth.console_open, the
+// default). Agents never get this fallback: ingest always requires an API key.
+func (s *Server) openPrincipal() *Principal {
+	return &Principal{Kind: "user", Email: "local-admin", Role: "admin"}
+}
+
 // requireAPIKey authenticates an API key and enforces one scope.
 func (s *Server) requireAPIKey(scope string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -274,6 +281,10 @@ func (s *Server) requireReader(next http.Handler) http.Handler {
 				}
 			}
 		}
+		if s.cfg.OpenConsole() {
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, s.openPrincipal())))
+			return
+		}
 		writeErr(w, http.StatusUnauthorized, "authentication required")
 	})
 }
@@ -282,6 +293,10 @@ func (s *Server) requireReader(next http.Handler) http.Handler {
 func (s *Server) requireAdmin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tok := bearerToken(r)
+		if s.cfg.OpenConsole() && tok == "" {
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, s.openPrincipal())))
+			return
+		}
 		if tok == "" {
 			writeErr(w, http.StatusUnauthorized, "authentication required")
 			return
@@ -309,6 +324,10 @@ func (s *Server) requireRole(minRole string, next http.Handler) http.Handler {
 	min := roleRank[minRole]
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tok := bearerToken(r)
+		if s.cfg.OpenConsole() && tok == "" {
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, s.openPrincipal())))
+			return
+		}
 		if tok == "" {
 			writeErr(w, http.StatusUnauthorized, "authentication required")
 			return
@@ -334,8 +353,11 @@ func (s *Server) requireRole(minRole string, next http.Handler) http.Handler {
 func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	claims, err := auth.ParseJWT(s.cfg.Auth.JWTSecret, r.URL.Query().Get("token"))
 	if err != nil {
-		writeErr(w, http.StatusUnauthorized, "invalid or expired session token")
-		return
+		if !s.cfg.OpenConsole() {
+			writeErr(w, http.StatusUnauthorized, "invalid or expired session token")
+			return
+		}
+		claims = nil // open mode: anonymous console sessions may watch the stream
 	}
 	_ = claims
 	c, err := s.hub.Upgrade(w, r)

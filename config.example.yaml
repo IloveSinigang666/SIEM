@@ -13,6 +13,9 @@ database:
 auth:
   jwt_secret: generate-a-long-random-string-here
   token_ttl: 12h
+  # Open console mode: the web UI and console APIs work without a login
+  # (agents still authenticate with API keys). Set false to require JWT auth.
+  console_open: true
   bootstrap_email: admin@example.local
   bootstrap_password: pick-a-strong-password
 

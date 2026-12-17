@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
 import { useTheme } from '../hooks/useTheme'
-import { clearSession, getUser } from '../api/client'
+import { getUser } from '../api/client'
 
 const titles: Record<string, [string, string]> = {
   '/': ['Dashboard', 'Monitoring'],
@@ -19,11 +19,6 @@ export function Layout() {
   const user = getUser()
   const location = useLocation()
   const [title, crumb] = titles[location.pathname] ?? ['Aegis', '']
-
-  const logout = () => {
-    clearSession()
-    nav('/login')
-  }
 
   return (
     <div className="shell">
@@ -55,7 +50,7 @@ export function Layout() {
           >
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           </button>
-          <span className="avatar">{(user?.email ?? '?').slice(0, 2).toUpperCase()}</span>
+          <span className="avatar">{user.email.slice(0, 2).toUpperCase()}</span>
         </div>
       </header>
 
@@ -97,14 +92,11 @@ export function Layout() {
           </nav>
           <div className="sidebar-footer">
             <div className="sidebar-user">
-              <span className="avatar">{(user?.email ?? '?').slice(0, 2).toUpperCase()}</span>
+              <span className="avatar">{user.email.slice(0, 2).toUpperCase()}</span>
               <div>
-                <strong>{user?.name || user?.email || 'unknown'}</strong>
-                <small>{user?.role ?? 'viewer'}</small>
+                <strong>{user.name || user.email}</strong>
+                <small>{user.role}</small>
               </div>
-              <button className="icon-btn" title="Sign out" onClick={logout}>
-                <Icon name="logout" />
-              </button>
             </div>
             <div className="sidebar-version">
               <span className="sev-dot" style={{ background: 'var(--success)' }} />

@@ -1,8 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import type { ReactElement } from 'react'
-import { getToken } from './api/client'
 import { Layout } from './components/Layout'
-import { Login } from './pages/Login'
 import { Dashboard } from './pages/Dashboard'
 import { Events } from './pages/Events'
 import { Alerts } from './pages/Alerts'
@@ -12,23 +9,11 @@ import { Rules } from './pages/Rules'
 import { AttackMatrix } from './pages/AttackMatrix'
 import { Admin } from './pages/Admin'
 
-function RequireAuth({ children }: { children: ReactElement }) {
-  if (!getToken()) return <Navigate to="/login" replace />
-  return children
-}
-
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route
-          element={
-            <RequireAuth>
-              <Layout />
-            </RequireAuth>
-          }
-        >
+        <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/events" element={<Events />} />
           <Route path="/alerts" element={<Alerts />} />

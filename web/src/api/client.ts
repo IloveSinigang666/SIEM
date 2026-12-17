@@ -10,22 +10,16 @@ export interface SessionUser {
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
 }
-export function setToken(t: string) {
-  localStorage.setItem(TOKEN_KEY, t)
-}
-export function getUser(): SessionUser | null {
+// Open console mode: there is no login page, so the client assumes the
+// local-admin identity the server grants unauthenticated console requests.
+export function getUser(): SessionUser {
   try {
-    return JSON.parse(localStorage.getItem(USER_KEY) ?? 'null') as SessionUser
+    const stored = JSON.parse(localStorage.getItem(USER_KEY) ?? 'null') as SessionUser | null
+    if (stored) return stored
   } catch {
-    return null
+    /* fall through to the default identity */
   }
-}
-export function setUser(u: SessionUser) {
-  localStorage.setItem(USER_KEY, JSON.stringify(u))
-}
-export function clearSession() {
-  localStorage.removeItem(TOKEN_KEY)
-  localStorage.removeItem(USER_KEY)
+  return { email: 'local-admin', role: 'admin' }
 }
 
 export function canMutate(): boolean {
@@ -51,9 +45,7 @@ export async function api<T>(path: string, opts: RequestInit = {}): Promise<T> {
 
   const res = await fetch(path, { ...opts, headers })
   if (res.status === 401) {
-    clearSession()
-    window.location.href = '/login'
-    throw new ApiError(401, 'session expired')
+    throw new ApiError(401, 'authentication required (server is not in open console mode)')
   }
   if (!res.ok) {
     let msg = res.statusText
