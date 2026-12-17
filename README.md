@@ -21,6 +21,25 @@ glassmorphic web console.
 | 4 | Incidents + investigation timelines + escalation workflow | done |
 | 5 | ATT&CK coverage matrix, bundled Sigma pack, single-binary deployment, muted slate & teal theme | done |
 
+## Install
+
+No prebuilt binaries are published — Aegis is downloaded as source and built
+locally. You need:
+
+- [Go](https://go.dev/dl/) **1.25+**
+- [Node.js](https://nodejs.org/) **18+** (builds the React console)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (runs PostgreSQL)
+
+```bash
+git clone https://github.com/IloveSinigang666/SIEM.git
+cd SIEM
+```
+
+Then pick your path:
+
+- **[Quickstart](#quickstart-windows-powershell)** — dev mode: API + Vite dev server + sample traffic
+- **[Deployment](#deployment)** — production: one embedded binary serving UI + API + WebSocket
+
 ## Deployment
 
 The Go binary embeds the built React console (`web/embed.go` → `web/dist`):
