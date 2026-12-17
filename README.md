@@ -1,5 +1,7 @@
 # Aegis SIEM
 
+![Aegis SIEM console — live dashboard with alert triage, event volume, severity mix and top hosts](SIEM.png)
+
 A centralized Security Information and Event Management platform: collects,
 normalizes and stores logs from multiple sources, and (in upcoming phases)
 detects threats in real time, raises severity-classified alerts, maps them to
