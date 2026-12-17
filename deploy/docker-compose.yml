@@ -1,0 +1,33 @@
+# Aegis SIEM - local development stack
+# Starts PostgreSQL only; the server runs natively with `go run ./cmd/server`.
+#
+#   docker compose -f deploy/docker-compose.yml up -d
+#
+# Database naming: everything is prefixed `siem` (container `siem-postgres`,
+# port 5434, user/password/database `siem`) so it never collides with the EDR
+# stack (`edr-postgres` on 5432) or SOAR (`soar-postgres` on 5433).
+name: siem
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: siem-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: siem
+      POSTGRES_PASSWORD: siem
+      POSTGRES_DB: siem
+    ports:
+      - "5434:5432"
+    volumes:
+      - siem_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U siem -d siem"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  siem_pgdata:
+    external: true
+    name: siem_pgdata

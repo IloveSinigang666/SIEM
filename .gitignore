@@ -1,0 +1,29 @@
+# Local configuration (contains secrets)
+config.yaml
+
+# Build artifacts
+*.exe
+bin/
+/dist/
+web/dist/*
+!web/dist/.gitkeep
+
+# Runtime data
+*.log
+.data/
+
+# Environment
+.env
+
+# Go
+vendor/
+
+# Node
+node_modules/
+
+# Local agent binaries
+aegis-agent-*
+
+# Database backups (never publish)
+*.dump
+backup-*.sql

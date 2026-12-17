@@ -1,0 +1,18 @@
+title: Data Archived Before Possible Exfiltration
+id: 3f7a1c2e-0007-4a5b-8c6d-100000000007
+status: test
+description: Archive creation observed on file activity, often staging before exfiltration.
+author: Aegis starter pack
+logsource:
+  category: file
+detection:
+  selection:
+    event_category: file
+    event_action|contains: archive
+  condition: selection
+tags:
+  - attack.collection
+  - attack.t1560
+level: low
+falsepositives:
+  - Backup jobs

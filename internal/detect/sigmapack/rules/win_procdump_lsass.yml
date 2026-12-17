@@ -1,0 +1,18 @@
+title: Procdump-Like Tool Targeting LSASS
+id: 3f7a1c2e-0003-4a5b-8c6d-100000000003
+status: stable
+description: Process name resembling procdump observed, commonly used to dump LSASS memory.
+author: Aegis starter pack
+logsource:
+  product: windows
+detection:
+  selection:
+    event_category: process
+    process_name|contains: procdump
+  condition: selection
+tags:
+  - attack.credential_access
+  - attack.t1003.001
+level: high
+falsepositives:
+  - Approved debugging activity

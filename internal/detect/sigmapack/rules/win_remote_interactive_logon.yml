@@ -1,0 +1,20 @@
+title: Remote Interactive (RDP-Style) Logon
+id: 3f7a1c2e-0008-4a5b-8c6d-100000000008
+status: stable
+description: RemoteInteractive logon observed. Baseline visibility for lateral movement reviews.
+author: Aegis starter pack
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    event_category: authentication
+    event_action: logon-success
+    message|contains: RemoteInteractive
+  condition: selection
+tags:
+  - attack.lateral_movement
+  - attack.t1021.001
+level: low
+falsepositives:
+  - Legitimate remote administration

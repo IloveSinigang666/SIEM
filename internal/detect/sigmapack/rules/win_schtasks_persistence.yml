@@ -1,0 +1,19 @@
+title: Scheduled Task Created for Persistence
+id: 3f7a1c2e-0006-4a5b-8c6d-100000000006
+status: stable
+description: schtasks usage detected in process activity, a common persistence primitive.
+author: Aegis starter pack
+logsource:
+  product: windows
+detection:
+  selection:
+    event_category: process
+    message|contains: schtasks
+  condition: selection
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1053
+level: medium
+falsepositives:
+  - Software installers that register tasks

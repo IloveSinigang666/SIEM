@@ -1,0 +1,19 @@
+title: Possible DNS Tunneling via TXT Records
+id: 3f7a1c2e-0005-4a5b-8c6d-100000000005
+status: test
+description: DNS TXT activity consistent with tunneling exfiltration or C2 channels.
+author: Aegis starter pack
+logsource:
+  category: dns
+detection:
+  selection:
+    event_category: network
+    message|contains: TXT
+  condition: selection
+tags:
+  - attack.command_and_control
+  - attack.exfiltration
+  - attack.t1572
+level: high
+falsepositives:
+  - Legitimate DNS-based services

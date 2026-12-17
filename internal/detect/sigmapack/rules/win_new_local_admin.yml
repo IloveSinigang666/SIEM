@@ -1,0 +1,19 @@
+title: New Local Administrator Account
+id: 3f7a1c2e-0002-4a5b-8c6d-100000000002
+status: stable
+description: An account was added to a local Administrators group. Persistence and privilege escalation indicator.
+author: Aegis starter pack
+logsource:
+  product: windows
+detection:
+  selection:
+    event_category: iam
+    message|contains: Administrators
+  condition: selection
+tags:
+  - attack.persistence
+  - attack.privilege_escalation
+  - attack.t1136
+level: medium
+falsepositives:
+  - Legitimate IT change tickets

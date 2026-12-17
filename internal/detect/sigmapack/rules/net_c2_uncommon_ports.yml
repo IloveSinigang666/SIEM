@@ -1,0 +1,22 @@
+title: Outbound Traffic on Uncommon Ports
+id: 3f7a1c2e-0004-4a5b-8c6d-100000000004
+status: stable
+description: Outbound connections to ports frequently abused for command and control.
+author: Aegis starter pack
+logsource:
+  category: firewall
+detection:
+  selection:
+    event_category: network
+    dst_port:
+      - 4444
+      - 8443
+      - 1337
+      - 9001
+  condition: selection
+tags:
+  - attack.command_and_control
+  - attack.t1571
+level: medium
+falsepositives:
+  - Applications that legitimately use these ports
